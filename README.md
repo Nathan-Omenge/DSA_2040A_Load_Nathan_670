@@ -119,7 +119,26 @@ open and execute: etl_transform.ipynb
 
 ```
 
-## 6. Sample Outputs 
+## 6. Load & Verification
+
+- **Storage format:** Loaded both `full_data` and `incremental_data` tables into `loaded/twitter_sentiment.db` using SQLite for portable downstream consumption.
+- **Preview check:** Sample rows confirmed sentiment one-hot columns and engineered fields persisted correctly (example below pulled directly from the SQLite table).
+
+```python
+with sqlite3.connect('loaded/twitter_sentiment.db') as conn:
+    sample_full = pd.read_sql('SELECT * FROM full_data LIMIT 5', conn)
+    counts = pd.read_sql("""
+        SELECT 'full' AS dataset, COUNT(*) AS sqlite_rows FROM full_data
+        UNION ALL
+        SELECT 'incremental', COUNT(*) FROM incremental_data
+    """, conn)
+```
+
+- **Row counts:** `full_data` → 14,485 rows, `incremental_data` → 1,853 rows; both match their CSV sources exactly.
+- **Schema spot-check:** Key columns retain the expected types (`tweet_id` → int64, `airline_sentiment` → object, `airline_sentiment_confidence` → float64, etc.).
+- **Issues & resolution:** Parquet exports were skipped because pyarrow support is unreliable in the current environment, so SQLite was used as the authoritative load target.
+
+## 7. Sample Outputs 
 
 Below are representative outputs captured during the **Extract (E)** and **Transform (T)** phases.
 
